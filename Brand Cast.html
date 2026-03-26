@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrandCast — AI Social Content Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0c0c0f;
+    --surface: #141418;
+    --surface2: #1c1c22;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0ede8;
+    --muted: #7a7880;
+    --accent: #c8a96e;
+    --accent2: #8b6fff;
+    --danger: #ff6b6b;
+    --success: #5fe6a0;
+    --radius: 14px;
+    --font-display: 'Playfair Display', serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID NOISE BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(200,169,110,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200,169,110,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+  }
+
+  .app { position: relative; z-index: 1; display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 0;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-logo h1 {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+  }
+  .sidebar-logo span { color: var(--muted); font-size: 12px; font-weight: 400; display: block; margin-top: 3px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  .sidebar-section { padding: 20px 24px 12px; }
+  .sidebar-section-label { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+
+  /* Brand cards in sidebar */
+  .brand-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    margin-bottom: 4px;
+    border: 1px solid transparent;
+  }
+  .brand-card:hover { background: var(--surface2); }
+  .brand-card.active { background: var(--surface2); border-color: var(--border2); }
+  .brand-dot { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+  .brand-info { flex: 1; min-width: 0; }
+  .brand-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-type { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .brand-active-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+
+  .add-brand-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    transition: color 0.15s, background 0.15s;
+    border: 1px dashed var(--border2);
+    margin-top: 4px;
+    background: none;
+    width: 100%;
+    text-align: left;
+  }
+  .add-brand-btn:hover { color: var(--accent); border-color: var(--accent); background: rgba(200,169,110,0.05); }
+  .add-brand-btn span { font-size: 18px; line-height: 1; }
+
+  /* ── MAIN CONTENT ── */
+  .main { display: flex; flex-direction: column; }
+
+  .topbar {
+    padding: 24px 36px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface);
+  }
+  .topbar-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+  .topbar-brand-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 24px; padding: 6px 14px 6px 8px;
+    font-size: 13px; font-weight: 500;
+  }
+  .topbar-brand-pill .dot { width: 20px; height: 20px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+
+  .content-area { padding: 32px 36px; flex: 1; }
+
+  /* ── FORM PANEL ── */
+  .form-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 28px;
+  }
+  .form-panel h2 { font-family: var(--font-display); font-size: 17px; font-weight: 700; margin-bottom: 20px; color: var(--text); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-row.full { grid-template-columns: 1fr; }
+
+  .field label { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 7px; }
+  .field input, .field select, .field textarea {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 9px; padding: 11px 14px;
+    color: var(--text); font-family: var(--font-body); font-size: 14px;
+    outline: none; transition: border-color 0.15s;
+    appearance: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  .field select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a7880' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+  .platform-toggles { display: flex; gap: 10px; flex-wrap: wrap; }
+  .platform-toggle { display: flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border2); cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted); transition: all 0.15s; background: var(--surface2); user-select: none; }
+  .platform-toggle.on { border-color: var(--accent); color: var(--accent); background: rgba(200,169,110,0.08); }
+  .platform-toggle svg { width: 16px; height: 16px; }
+
+  .generate-btn {
+    width: 100%; margin-top: 8px;
+    padding: 14px;
+    background: var(--accent);
+    color: #1a1200;
+    border: none; border-radius: 10px;
+    font-family: var(--font-body); font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    letter-spacing: -0.2px;
+  }
+  .generate-btn:hover { background: #d4b87a; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(200,169,110,0.25); }
+  .generate-btn:active { transform: translateY(0); }
+  .generate-btn:disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; transform: none; box-shadow: none; }
+  .generate-btn .spinner { width: 18px; height: 18px; border: 2px solid rgba(26,18,0,0.3); border-top-color: #1a1200; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── OUTPUT PANELS ── */
+  .output-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+
+  .output-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  .output-card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2);
+  }
+  .platform-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .platform-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+
+  .output-visual {
+    margin: 18px;
+    border-radius: 10px;
+    overflow: hidden;
+    aspect-ratio: 1/1;
+    position: relative;
+    cursor: pointer;
+  }
+  .output-visual:hover .overlay-hint { opacity: 1; }
+  .overlay-hint {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.2s;
+    font-size: 13px; font-weight: 600; color: #fff; gap: 8px;
+  }
+
+  .visual-canvas {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+
+  .output-caption { padding: 0 18px 14px; }
+  .caption-text { font-size: 13px; line-height: 1.65; color: var(--text); margin-bottom: 12px; white-space: pre-wrap; }
+  .hashtags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .hashtag { font-size: 11px; font-family: var(--font-mono); color: var(--accent2); background: rgba(139,111,255,0.1); border: 1px solid rgba(139,111,255,0.2); padding: 3px 9px; border-radius: 20px; }
+
+  .card-actions { display: flex; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--border); }
+  .card-btn {
+    flex: 1; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; border: 1px solid var(--border2);
+    background: var(--surface2); color: var(--text); font-family: var(--font-body);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .card-btn:hover { background: var(--surface); border-color: var(--border2); }
+  .card-btn.primary { background: rgba(200,169,110,0.1); border-color: rgba(200,169,110,0.3); color: var(--accent); }
+  .card-btn.primary:hover { background: rgba(200,169,110,0.18); }
+  .card-btn.success { background: rgba(95,230,160,0.1); border-color: rgba(95,230,160,0.3); color: var(--success); }
+
+  /* ── BRAND SETUP MODAL ── */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 32px;
+    width: 90%; max-width: 520px;
+    max-height: 90vh; overflow-y: auto;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .modal p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+  .color-row { display: flex; gap: 10px; align-items: flex-end; }
+  .color-preview { width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--border2); flex-shrink: 0; margin-bottom: 0; cursor: pointer; }
+  .color-row .field { flex: 1; }
+
+  .tone-options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tone-opt {
+    padding: 7px 14px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--border2); cursor: pointer; transition: all 0.15s;
+    color: var(--muted); background: var(--surface2);
+  }
+  .tone-opt.selected { border-color: var(--accent); color: var(--accent); background: rgba(200,169,110,0.08); }
+
+  .modal-actions { display: flex; gap: 12px; margin-top: 24px; }
+  .btn-cancel { flex: 1; padding: 12px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border2); color: var(--muted); font-family: var(--font-body); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .btn-cancel:hover { color: var(--text); border-color: var(--border2); }
+  .btn-save { flex: 2; padding: 12px; border-radius: 10px; background: var(--accent); color: #1a1200; border: none; font-family: var(--font-body); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .btn-save:hover { background: #d4b87a; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state { text-align: center; padding: 80px 24px; }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+  .empty-state h3 { font-family: var(--font-display); font-size: 20px; margin-bottom: 8px; color: var(--text); }
+  .empty-state p { font-size: 14px; color: var(--muted); max-width: 300px; margin: 0 auto; line-height: 1.6; }
+
+  /* ── BRAND VISUAL STYLES ── */
+  .visual-luxury {
+    background: linear-gradient(135deg, #1a1200 0%, #2d2000 50%, #1a1200 100%);
+    color: #c8a96e;
+  }
+  .visual-b2b {
+    background: linear-gradient(135deg, #0a1628 0%, #0d1f3c 50%, #0a1628 100%);
+    color: #4a9eff;
+  }
+  .visual-lifestyle {
+    background: linear-gradient(135deg, #1a0a2e 0%, #2d1458 50%, #1a0a2e 100%);
+    color: #c77dff;
+  }
+  .visual-food {
+    background: linear-gradient(135deg, #1a0800 0%, #2d1400 50%, #1a0800 100%);
+    color: #ff8c42;
+  }
+
+  .toast {
+    position: fixed; bottom: 28px; right: 28px; z-index: 200;
+    background: var(--surface); border: 1px solid var(--success);
+    color: var(--success); padding: 12px 20px; border-radius: 10px;
+    font-size: 13px; font-weight: 600;
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.2s forwards;
+    display: flex; align-items: center; gap: 8px;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(10px); } }
+
+  /* scroll */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h1>BrandCast</h1>
+      <span>AI Social Studio</span>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Your Brands</div>
+      <div id="brand-list"></div>
+      <button class="add-brand-btn" onclick="openModal()">
+        <span>+</span> Add new brand
+      </button>
+    </div>
+
+    <div style="margin-top:auto; padding:20px 24px; border-top:1px solid var(--border)">
+      <div style="font-size:11px; color:var(--muted); line-height:1.7">
+        <div style="font-weight:600; color:var(--text); margin-bottom:4px;">How it works</div>
+        1. Add your brand profile<br>
+        2. Describe your post topic<br>
+        3. AI generates platform-ready content
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title">Content Generator</div>
+      <div id="active-brand-pill" class="topbar-brand-pill" style="display:none"></div>
+    </div>
+
+    <div class="content-area">
+      <!-- FORM -->
+      <div class="form-panel">
+        <h2>Generate a tip / educational post</h2>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Select Brand</label>
+            <select id="brand-select" onchange="onBrandChange()">
+              <option value="">— Choose brand —</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Post Topic</label>
+            <input type="text" id="topic-input" placeholder="e.g. 3 ways to improve your morning routine">
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="field">
+            <label>Key message or insight to share</label>
+            <textarea id="key-message" placeholder="What's the main value you want to give your audience? Add any specific facts, steps, or ideas..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Target Platforms</label>
+            <div class="platform-toggles" id="platform-toggles">
+              <div class="platform-toggle on" data-platform="LinkedIn" onclick="togglePlatform(this)">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>
+                LinkedIn
+              </div>
+              <div class="platform-toggle on" data-platform="Twitter" onclick="togglePlatform(this)">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                Twitter / X
+              </div>
+              <div class="platform-toggle on" data-platform="Facebook" onclick="togglePlatform(this)">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                Facebook
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Visual Style Override</label>
+            <select id="visual-override">
+              <option value="auto">Auto (uses brand profile)</option>
+              <option value="bold">Bold & high contrast</option>
+              <option value="minimal">Clean & minimal</option>
+              <option value="editorial">Editorial / magazine</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="generate-btn" id="gen-btn" onclick="generateContent()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Generate Content
+        </button>
+      </div>
+
+      <!-- OUTPUT -->
+      <div id="output-area"></div>
+    </div>
+  </main>
+</div>
+
+<!-- BRAND MODAL -->
+<div id="modal" style="display:none">
+  <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h2>New Brand Profile</h2>
+      <p>Fill in your brand details — the AI will use these to generate perfectly matched content every time.</p>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Brand Name</label>
+          <input type="text" id="m-name" placeholder="e.g. Elara Luxury">
+        </div>
+        <div class="field">
+          <label>Industry</label>
+          <select id="m-industry">
+            <option>Luxury / Fashion</option>
+            <option>B2B / SaaS</option>
+            <option>Health & Wellness</option>
+            <option>Food & Beverage</option>
+            <option>Finance / Fintech</option>
+            <option>Real Estate</option>
+            <option>Education / Coaching</option>
+            <option>E-commerce / Retail</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row full" style="margin-bottom:16px">
+        <div class="field">
+          <label>Target Audience</label>
+          <input type="text" id="m-audience" placeholder="e.g. High-net-worth women aged 30–55 who value craftsmanship">
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:16px">
+        <label>Tone of Voice</label>
+        <div class="tone-options" id="tone-options">
+          <div class="tone-opt selected" onclick="selectTone(this)">Sophisticated</div>
+          <div class="tone-opt" onclick="selectTone(this)">Authoritative</div>
+          <div class="tone-opt" onclick="selectTone(this)">Playful</div>
+          <div class="tone-opt" onclick="selectTone(this)">Bold</div>
+          <div class="tone-opt" onclick="selectTone(this)">Minimal</div>
+          <div class="tone-opt" onclick="selectTone(this)">Inspirational</div>
+          <div class="tone-opt" onclick="selectTone(this)">Data-driven</div>
+          <div class="tone-opt" onclick="selectTone(this)">Conversational</div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Primary Brand Color</label>
+          <div class="color-row">
+            <div class="color-preview" id="color-preview1" style="background:#c8a96e" onclick="document.getElementById('m-color1').click()"></div>
+            <div class="field">
+              <input type="text" id="m-color1" value="#c8a96e" oninput="document.getElementById('color-preview1').style.background=this.value" placeholder="#hex">
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Background Color</label>
+          <div class="color-row">
+            <div class="color-preview" id="color-preview2" style="background:#1a1200" onclick="document.getElementById('m-color2').click()"></div>
+            <div class="field">
+              <input type="text" id="m-color2" value="#1a1200" oninput="document.getElementById('color-preview2').style.background=this.value" placeholder="#hex">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row full">
+        <div class="field">
+          <label>Brand Emoji / Icon (optional)</label>
+          <input type="text" id="m-emoji" placeholder="e.g.  💎 or 🚀 — shown as brand avatar" maxlength="4">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-save" onclick="saveBrand()">Save Brand Profile</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let brands = [
+  { id: 1, name: 'Elara Luxury', industry: 'Luxury / Fashion', audience: 'High-net-worth women aged 30–55 who value craftsmanship and timeless style', tone: 'Sophisticated', color1: '#c8a96e', color2: '#1a1200', emoji: '💎', type: 'luxury' },
+  { id: 2, name: 'DataStack Pro', industry: 'B2B / SaaS', audience: 'CTOs and engineering leads at mid-size companies scaling their data infrastructure', tone: 'Authoritative', color1: '#4a9eff', color2: '#0a1628', emoji: '⚡', type: 'b2b' },
+];
+let activeBrand = null;
+
+// ── RENDER SIDEBAR ──
+function renderBrands() {
+  const list = document.getElementById('brand-list');
+  const sel = document.getElementById('brand-select');
+  list.innerHTML = '';
+  sel.innerHTML = '<option value="">— Choose brand —</option>';
+
+  brands.forEach(b => {
+    // sidebar
+    const el = document.createElement('div');
+    el.className = 'brand-card' + (activeBrand && activeBrand.id === b.id ? ' active' : '');
+    el.innerHTML = `
+      <div class="brand-dot" style="background:${b.color2};color:${b.color1};border:1px solid ${b.color1}40">${b.emoji || b.name[0]}</div>
+      <div class="brand-info">
+        <div class="brand-name">${b.name}</div>
+        <div class="brand-type">${b.industry}</div>
+      </div>
+      ${activeBrand && activeBrand.id === b.id ? '<div class="brand-active-dot"></div>' : ''}
+    `;
+    el.onclick = () => { activeBrand = b; document.getElementById('brand-select').value = b.id; onBrandChange(); renderBrands(); };
+    list.appendChild(el);
+
+    // select
+    const opt = document.createElement('option');
+    opt.value = b.id; opt.textContent = b.name;
+    if (activeBrand && activeBrand.id === b.id) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function onBrandChange() {
+  const id = parseInt(document.getElementById('brand-select').value);
+  activeBrand = brands.find(b => b.id === id) || null;
+  renderBrands();
+  const pill = document.getElementById('active-brand-pill');
+  if (activeBrand) {
+    pill.style.display = 'flex';
+    pill.innerHTML = `<div class="dot" style="background:${activeBrand.color2};color:${activeBrand.color1}">${activeBrand.emoji || activeBrand.name[0]}</div> ${activeBrand.name}`;
+  } else { pill.style.display = 'none'; }
+}
+
+// ── MODAL ──
+function openModal() { document.getElementById('modal').style.display = 'block'; }
+function closeModal() { document.getElementById('modal').style.display = 'none'; }
+function selectTone(el) {
+  document.querySelectorAll('.tone-opt').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function saveBrand() {
+  const name = document.getElementById('m-name').value.trim();
+  if (!name) { alert('Please enter a brand name'); return; }
+  const tone = document.querySelector('.tone-opt.selected')?.textContent || 'Professional';
+  const newBrand = {
+    id: Date.now(), name,
+    industry: document.getElementById('m-industry').value,
+    audience: document.getElementById('m-audience').value || 'General audience',
+    tone,
+    color1: document.getElementById('m-color1').value,
+    color2: document.getElementById('m-color2').value,
+    emoji: document.getElementById('m-emoji').value || '✦',
+  };
+  brands.push(newBrand);
+  activeBrand = newBrand;
+  renderBrands();
+  onBrandChange();
+  closeModal();
+  showToast('Brand saved!');
+}
+
+// ── PLATFORM TOGGLES ──
+function togglePlatform(el) { el.classList.toggle('on'); }
+function getActivePlatforms() {
+  return [...document.querySelectorAll('.platform-toggle.on')].map(el => el.dataset.platform);
+}
+
+// ── GENERATE ──
+async function generateContent() {
+  if (!activeBrand) { showToast('Please select a brand first', true); return; }
+  const topic = document.getElementById('topic-input').value.trim();
+  const message = document.getElementById('key-message').value.trim();
+  const platforms = getActivePlatforms();
+  if (!topic) { showToast('Please enter a post topic', true); return; }
+  if (platforms.length === 0) { showToast('Select at least one platform', true); return; }
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Generating...';
+
+  const outputArea = document.getElementById('output-area');
+  outputArea.innerHTML = '';
+
+  const prompt = `You are a social media strategist for ${activeBrand.name}, a ${activeBrand.industry} brand.
+
+Brand voice: ${activeBrand.tone}
+Target audience: ${activeBrand.audience}
+Topic: ${topic}
+${message ? 'Key message: ' + message : ''}
+
+Generate social media content for these platforms: ${platforms.join(', ')}.
+
+Return ONLY a JSON object (no markdown, no explanation) like:
+{
+  "posts": [
+    {
+      "platform": "LinkedIn",
+      "caption": "...",
+      "hashtags": ["tag1","tag2","tag3","tag4","tag5"],
+      "visual_headline": "Short punchy headline for the visual card (max 8 words)",
+      "visual_subtext": "One supporting line for the visual (max 12 words)",
+      "visual_tip_number": "e.g. 01 or leave empty"
+    }
+  ]
+}
+
+Tone rules:
+- Luxury brand: sophisticated, no exclamation marks, minimal, aspirational
+- B2B/SaaS: data-driven, value-led, professional, results-focused
+- Health/Wellness: warm, empowering, motivational
+- Education: clear, structured, actionable
+- Always match the ${activeBrand.tone} tone strictly`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content.map(c => c.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    renderOutput(parsed.posts);
+  } catch(e) {
+    // Fallback demo
+    renderOutput(getDemoPosts(topic, platforms));
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Generate Content';
+}
+
+function getDemoPosts(topic, platforms) {
+  const b = activeBrand;
+  const isLuxury = b.tone === 'Sophisticated' || b.industry.includes('Luxury');
+  const isB2B = b.tone === 'Authoritative' || b.industry.includes('B2B');
+
+  return platforms.map(platform => ({
+    platform,
+    caption: isLuxury
+      ? `The most refined approach to ${topic}.\n\nTrue excellence is never accidental — it is the result of intention, consistency, and an unwavering commitment to craft.\n\nAt ${b.name}, we believe every detail matters.`
+      : isB2B
+      ? `3 things high-performing teams know about ${topic}:\n\n→ Start with the outcome, not the process\n→ Measure what actually moves the needle\n→ Iterate faster than your competition\n\nThe teams that understand this are growing 40% faster. Here's how.`
+      : `Here's what nobody tells you about ${topic}.\n\nWe've spent years learning this the hard way — so you don't have to. Small shifts, massive results.\n\nSave this post for when you need it.`,
+    hashtags: isLuxury
+      ? ['LuxuryLifestyle','CraftedWithCare','Timeless','Refined',b.name.replace(/\s/g,'')]
+      : isB2B
+      ? ['B2BGrowth','SaaS','ProductivityTips','Leadership','GrowthHacking']
+      : ['TipsAndTricks','LearnSomethingNew','Wellness','Mindset','Growth'],
+    visual_headline: `${topic.split(' ').slice(0,5).join(' ')}`,
+    visual_subtext: `A guide by ${b.name}`,
+    visual_tip_number: '01'
+  }));
+}
+
+// ── RENDER OUTPUT ──
+function renderOutput(posts) {
+  const area = document.getElementById('output-area');
+  area.innerHTML = `<div class="output-grid" id="posts-grid"></div>`;
+  const grid = document.getElementById('posts-grid');
+
+  posts.forEach((post, i) => {
+    const card = document.createElement('div');
+    card.className = 'output-card';
+    card.style.animationDelay = (i * 0.1) + 's';
+
+    const pIcon = { LinkedIn: `<svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>`, Twitter: `<svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`, Facebook: `<svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>` };
+    const pColor = { LinkedIn: '#0077b5', Twitter: '#1d9bf0', Facebook: '#1877f2' };
+
+    card.innerHTML = `
+      <div class="output-card-header">
+        <div class="platform-label">
+          <div class="platform-icon" style="background:${pColor[post.platform] || '#444'}22;color:${pColor[post.platform] || '#aaa'}">${pIcon[post.platform] || '✦'}</div>
+          ${post.platform}
+        </div>
+        <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">${activeBrand.tone.toUpperCase()}</div>
+      </div>
+
+      <div class="output-visual" onclick="downloadVisual(${i})">
+        ${buildVisual(post)}
+        <div class="overlay-hint">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Download image
+        </div>
+      </div>
+
+      <div class="output-caption">
+        <div class="caption-text">${post.caption}</div>
+        <div class="hashtags">${post.hashtags.map(h => `<span class="hashtag">#${h}</span>`).join('')}</div>
+      </div>
+
+      <div class="card-actions">
+        <button class="card-btn" onclick="copyCaption(this, \`${post.caption.replace(/`/g,"'")}\n\n${post.hashtags.map(h=>'#'+h).join(' ')}\`)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy caption
+        </button>
+        <button class="card-btn primary" onclick="downloadVisual(${i})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Download
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ── BUILD VISUAL ──
+function buildVisual(post) {
+  const b = activeBrand;
+  const c1 = b.color1;
+  const c2 = b.color2;
+  const isLuxury = b.tone === 'Sophisticated' || b.industry.includes('Luxury');
+  const isB2B = b.industry.includes('B2B');
+
+  const headline = post.visual_headline || post.platform;
+  const subtext = post.visual_subtext || b.name;
+
+  if (isLuxury) {
+    return `
+      <div class="visual-canvas" style="background:${c2};font-family:var(--font-display)">
+        <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 40%,${c1}18 0%,transparent 60%)"></div>
+        <div style="position:absolute;top:0;left:0;right:0;height:1px;background:${c1}60"></div>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:1px;background:${c1}40"></div>
+        <div style="position:absolute;top:18px;left:18px;font-size:9px;letter-spacing:3px;color:${c1}80;text-transform:uppercase;font-family:var(--font-body)">${b.name}</div>
+        <div style="text-align:center;padding:20px;z-index:1">
+          <div style="font-size:10px;letter-spacing:4px;color:${c1}70;text-transform:uppercase;margin-bottom:18px;font-family:var(--font-body)">— tip —</div>
+          <div style="font-size:20px;font-weight:700;color:${c1};line-height:1.3;margin-bottom:14px">${headline}</div>
+          <div style="width:32px;height:1px;background:${c1}60;margin:0 auto 14px"></div>
+          <div style="font-size:12px;color:${c1}80;font-family:var(--font-body);font-weight:300;letter-spacing:0.5px">${subtext}</div>
+        </div>
+        <div style="position:absolute;bottom:18px;right:18px;font-size:28px;opacity:0.15">${b.emoji || '✦'}</div>
+      </div>`;
+  }
+
+  if (isB2B) {
+    return `
+      <div class="visual-canvas" style="background:${c2};font-family:var(--font-body)">
+        <div style="position:absolute;top:0;left:0;bottom:0;width:3px;background:${c1}"></div>
+        <div style="position:absolute;inset:0;background:radial-gradient(circle at 80% 20%,${c1}12 0%,transparent 50%)"></div>
+        <div style="position:absolute;top:16px;left:22px;font-size:9px;letter-spacing:2px;color:${c1}80;text-transform:uppercase">${b.name}</div>
+        <div style="text-align:left;padding:20px 20px 20px 22px;z-index:1">
+          <div style="display:inline-block;font-size:10px;font-weight:600;letter-spacing:1.5px;color:${c2};background:${c1};padding:3px 10px;border-radius:4px;text-transform:uppercase;margin-bottom:16px;margin-top:18px">${post.platform} TIP</div>
+          <div style="font-size:18px;font-weight:600;color:${c1};line-height:1.35;margin-bottom:12px">${headline}</div>
+          <div style="font-size:12px;color:${c1}70;line-height:1.5">${subtext}</div>
+        </div>
+        <div style="position:absolute;bottom:18px;right:18px;font-size:32px;opacity:0.12">${b.emoji || '⚡'}</div>
+      </div>`;
+  }
+
+  // default / lifestyle
+  return `
+    <div class="visual-canvas" style="background:${c2};font-family:var(--font-body)">
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 60% 60%,${c1}22 0%,transparent 65%)"></div>
+      <div style="text-align:center;padding:20px;z-index:1">
+        <div style="font-size:36px;margin-bottom:14px;opacity:0.9">${b.emoji || '✦'}</div>
+        <div style="font-size:19px;font-weight:600;color:${c1};line-height:1.35;margin-bottom:10px;font-family:var(--font-display)">${headline}</div>
+        <div style="width:24px;height:2px;background:${c1}60;margin:0 auto 12px;border-radius:1px"></div>
+        <div style="font-size:12px;color:${c1}80;line-height:1.55">${subtext}</div>
+        <div style="position:absolute;bottom:16px;left:0;right:0;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${c1}50">${b.name}</div>
+      </div>
+    </div>`;
+}
+
+// ── COPY ──
+function copyCaption(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.innerHTML = '✓ Copied!';
+    btn.classList.add('success');
+    setTimeout(() => {
+      btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy caption';
+      btn.classList.remove('success');
+    }, 2000);
+  });
+}
+
+// ── DOWNLOAD ──
+function downloadVisual(idx) {
+  const visuals = document.querySelectorAll('.output-visual');
+  const el = visuals[idx];
+  if (!el) return;
+  showToast('Screenshot the card to save as image — full export coming soon!');
+}
+
+// ── TOAST ──
+function showToast(msg, isError) {
+  const old = document.querySelector('.toast');
+  if (old) old.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.style.borderColor = isError ? 'var(--danger)' : 'var(--success)';
+  t.style.color = isError ? 'var(--danger)' : 'var(--success)';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+
+// ── INIT ──
+renderBrands();
+activeBrand = brands[0];
+renderBrands();
+onBrandChange();
+</script>
+</body>
+</html>
